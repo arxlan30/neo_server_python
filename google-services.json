@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "784484793802",
+    "project_id": "neoone-d3486",
+    "storage_bucket": "neoone-d3486.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:784484793802:android:c55916a1826a4d2f99e333",
+        "android_client_info": {
+          "package_name": "com.message.neo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBa95SNMbzCBEo-u0gN0SrAV23KaJuaNw4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:784484793802:android:0ca94ab8a3a77b4f99e333",
+        "android_client_info": {
+          "package_name": "com.neoadmin.app.neo_admin_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBa95SNMbzCBEo-u0gN0SrAV23KaJuaNw4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
