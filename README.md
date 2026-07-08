@@ -49,7 +49,7 @@ The modem app only forwards bytes. All business logic lives here on the server.
 6. Save the downloaded JSON file as:
 
    ```
-   server/firebase-service-account.json
+   server_modem/firebase-service-account.json
    ```
 
    (Same folder as this README.)
@@ -73,7 +73,7 @@ Collection **`NCD`** is not used by this server (network metadata only).
 
 ## Supabase Storage (chat images / files)
 
-Chat media uploads go to **Supabase Storage** when configured in `server/.env`.
+Chat media uploads go to **Supabase Storage** when configured in `server_modem/.env`.
 
 ### What you need from Supabase (one time)
 
@@ -84,7 +84,7 @@ Chat media uploads go to **Supabase Storage** when configured in `server/.env`.
 3. **Storage** → create a bucket (e.g. `neo-media`)  
    - For simplest setup: make the bucket **public**  
    - Copy bucket name → `SUPABASE_BUCKET`  
-4. Add to `server/.env`:
+4. Add to `server_modem/.env`:
 
 ```env
 SUPABASE_URL=https://xxxxx.supabase.co
@@ -106,17 +106,24 @@ If you see `Invalid API key`, run `pip install -r requirements.txt` again (needs
 
 ### Step A — Start the server
 
-**Option 1 — double-click:**
+**Option 1 — Windows (double-click):**
 
 ```
-server/run.bat
+server_modem/run.bat
 ```
 
-**Option 2 — PowerShell:**
+**Option 2 — Windows (PowerShell):**
 
 ```powershell
-cd server
+cd server_modem
 .\run.ps1
+```
+
+**Option 3 — macOS / Linux:**
+
+```bash
+cd server_modem
+./run.sh
 ```
 
 You should see:
@@ -141,7 +148,7 @@ New-NetFirewallRule -DisplayName "Neo Server 8080" -Direction Inbound -Protocol 
 
 ## Every time you test (modem phone)
 
-1. Install/run the **Neo Android Modem** app (`other_os_apps/android_modem`)
+1. Install/run the **Neo Android Modem** app (`other_os_modem_apps/android_modem`)
 2. Connect the **NEO phone** to the modem phone with a **USB OTG** cable
 3. Grant USB permission when prompted
 4. In the modem app:
@@ -171,7 +178,7 @@ The modem log should show lines like `NEO → server` and `Server → NEO`.
 | Login returns “Invalid email or password” | Check `neo_id`/`pin` exist in Firestore `users` collection |
 | Connect screen says server path failed | Modem: Start bridge ON, correct laptop IP, server window open |
 | Firewall blocks phone | Allow port 8080 (see Step B) |
-| Wrong collection names | Edit `server/.env` and restart server |
+| Wrong collection names | Edit `server_modem/.env` and restart server |
 | Image upload 422 / fails | Fix applied — restart server; set Supabase env vars |
 | Image upload Supabase error | Bucket exists and is public; service_role key in `.env` |
 
@@ -194,18 +201,21 @@ Should return a user map string (not `false`).
 ## Files
 
 ```
-server/
-  run.ps1 / run.bat       ← start here
+server_modem/
+  run.sh                  ← start here (macOS / Linux)
+  run.ps1 / run.bat       ← start here (Windows)
   requirements.txt
   .env.example            ← copy to .env if needed
   firebase-service-account.json   ← you add this (never commit)
   neo_server/
-    app.py                ← HTTP routes
+    __main__.py           ← entry point (python -m neo_server)
+    app.py                ← FastAPI app + HTTP routes
     login.py              ← /send
     chat.py               ← /chat
     media.py              ← /uploadChat, /media
     firebase_client.py    ← Firestore
     supabase_storage.py   ← Supabase file uploads
+    config.py             ← settings from .env
 ```
 
 ---
