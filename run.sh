@@ -29,12 +29,8 @@ if [[ ! -d venv ]]; then
   "$PYTHON" -m venv venv
 fi
 
-echo "Activating venv..."
-# shellcheck disable=SC1091
-source venv/bin/activate
-
 echo "Installing dependencies..."
-pip install -q -r requirements.txt
+venv/bin/python -m pip install -q -r requirements.txt
 
 # 3. Config
 if [[ ! -f .env ]]; then
@@ -76,4 +72,4 @@ echo ""
 # Fix gRPC DNS resolution on macOS (Firestore queries otherwise hang/fail).
 export GRPC_DNS_RESOLVER=native
 
-python -m neo_server
+venv/bin/python -m neo_server
