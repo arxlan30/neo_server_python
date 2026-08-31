@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
@@ -23,14 +24,24 @@ def init_firebase(settings: Settings | None = None) -> None:
         return
 
     settings = settings or get_settings()
-    if not settings.credentials_path.exists():
+
+    # Cloud deployment: credentials from JSON env var
+    if settings.firebase_credentials_json:
+        log.info("Using Firebase credentials from FIREBASE_CREDENTIALS_JSON env var")
+        cred_dict = json.loads(settings.firebase_credentials_json)
+        cred = credentials.Certificate(cred_dict)
+    # Local development: credentials from file
+    elif settings.credentials_path and settings.credentials_path.exists():
+        log.info("Using Firebase credentials from file: %s", settings.credentials_path)
+        cred = credentials.Certificate(str(settings.credentials_path))
+    else:
         raise FileNotFoundError(
-            f"Firebase key file not found: {settings.credentials_path}\n"
-            "Download it from Firebase Console → Project settings → Service accounts "
-            "→ Generate new private key, save as server/firebase-service-account.json"
+            f"Firebase credentials not found.\n"
+            "Either set FIREBASE_CREDENTIALS_JSON env var with the JSON content "
+            "of your service account key (recommended for cloud deployments),\n"
+            "or place firebase-service-account.json in the project root."
         )
 
-    cred = credentials.Certificate(str(settings.credentials_path))
     firebase_admin.initialize_app(
         cred,
         {"storageBucket": settings.firebase_storage_bucket},
