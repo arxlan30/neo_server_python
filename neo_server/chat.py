@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from google.cloud.firestore_v1 import Increment
+from google.cloud.firestore_v1 import Increment, SERVER_TIMESTAMP
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from neo_server.config import Settings
@@ -79,12 +79,31 @@ def _serialize_conversation(doc_id: str, data: dict[str, Any]) -> dict[str, Any]
 
 def _serialize_message(data: dict[str, Any]) -> dict[str, Any]:
     ts = data.get("timestamp")
+    ts_iso = iso_timestamp(ts) if ts is not None else datetime.now(timezone.utc).isoformat()
+
+    # Determine authoritative millisecond timestamp from server timestamp
+    ts_millis: int | None = None
+    if hasattr(ts, "timestamp"):
+        ts_millis = int(ts.timestamp() * 1000)
+    elif isinstance(ts, (int, float)):
+        ts_millis = int(ts)
+    elif isinstance(ts, str):
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            ts_millis = int(dt.timestamp() * 1000)
+        except Exception:
+            pass
+
+    inner = dict(data.get("message") or {})
+    if ts_millis is not None and inner:
+        inner["createdAt"] = ts_millis
+
     return {
         "messageId": data.get("messageId", ""),
         "senderId": data.get("senderId", ""),
         "receiverId": data.get("receiverId", ""),
-        "message": data.get("message") or {},
-        "timestamp": iso_timestamp(ts) if ts is not None else datetime.now(timezone.utc).isoformat(),
+        "message": inner,
+        "timestamp": ts_iso,
         "type": _normalize_message_type(str(data.get("type", "text"))),
         "status": data.get("status", "sent"),
     }
@@ -112,6 +131,22 @@ def handle_chat(settings: Settings, body: dict[str, Any]) -> str:
         return _get_messages(settings, chat_id, sender, receiver)
 
     if request_type == "post" and data_type == "chat":
+        action = str(body.get("action", "")).strip()
+        if action in ("read", "mark_read"):
+            chat_id = str(body.get("chatId", "")).strip()
+            receiver = body.get("receiver") or {}
+            receiver_id = str(receiver.get("id", "")).strip()
+            chat_id = _resolve_chat_id(settings, chat_id, sender_id, receiver_id) or ""
+            if chat_id:
+                try:
+                    db().collection(settings.conversations_collection).document(chat_id).set(
+                        {"unreadCount": {sender_id: 0}},
+                        merge=True,
+                    )
+                    log.info("Marked chat %s as read for %s", chat_id, sender_id)
+                    return json.dumps({"ok": True, "chatId": chat_id})
+                except Exception as error:
+                    log.warning("Failed to mark chat %s as read: %s", chat_id, error)
         return _post_message(settings, body)
 
     log.warning("Unhandled chat request: %s / %s", request_type, data_type)
@@ -159,6 +194,17 @@ def _get_messages(
     if not chat_id:
         return "[]"
 
+    # Reset unreadCount for the viewing user in Firestore
+    if sender_id:
+        try:
+            db().collection(settings.conversations_collection).document(chat_id).set(
+                {"unreadCount": {sender_id: 0}},
+                merge=True,
+            )
+            log.info("Reset unreadCount for %s in chat %s", sender_id, chat_id)
+        except Exception as error:
+            log.warning("Failed to reset unreadCount for %s in %s: %s", sender_id, chat_id, error)
+
     ref = (
         db()
         .collection(settings.conversations_collection)
@@ -192,7 +238,6 @@ def _post_message(settings: Settings, body: dict[str, Any]) -> str:
     chat_id = str(body.get("chatId", "")).strip()
 
     existing = _resolve_chat_id(settings, chat_id, sender_id, receiver_id)
-    now = datetime.now(timezone.utc)
     msg_type = _to_firestore_message_type(str(message.get("type") or "text"))
     preview = _message_preview(message, msg_type)
 
@@ -219,7 +264,7 @@ def _post_message(settings: Settings, body: dict[str, Any]) -> str:
                     },
                 ],
                 "lastMessage": preview,
-                "lastMessageTimestamp": now,
+                "lastMessageTimestamp": SERVER_TIMESTAMP,
                 "unreadCount": {sender_id: 0, receiver_id: 0},
             }
         )
@@ -230,7 +275,7 @@ def _post_message(settings: Settings, body: dict[str, Any]) -> str:
         "senderId": str(message.get("senderId") or sender_id),
         "receiverId": str(message.get("receiverId") or receiver_id),
         "message": message.get("message") or message,
-        "timestamp": now,
+        "timestamp": SERVER_TIMESTAMP,
         "type": msg_type,
         "status": str(message.get("status") or "sent"),
     }
@@ -239,8 +284,8 @@ def _post_message(settings: Settings, body: dict[str, Any]) -> str:
         {
             "chatId": chat_id,
             "lastMessage": preview,
-            "lastMessageTimestamp": now,
-            "unreadCount": {receiver_id: Increment(1)},
+            "lastMessageTimestamp": SERVER_TIMESTAMP,
+            "unreadCount": {receiver_id: Increment(1), sender_id: 0},
         },
         merge=True,
     )

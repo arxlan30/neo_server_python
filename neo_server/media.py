@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 import httpx
 
-from google.cloud.firestore_v1 import Increment
+from google.cloud.firestore_v1 import Increment, SERVER_TIMESTAMP
 
 from neo_server.chat import (
     _message_preview,
@@ -76,7 +76,7 @@ async def handle_upload_chat(
                     },
                 ],
                 "lastMessage": "",
-                "lastMessageTimestamp": datetime.now(timezone.utc),
+                "lastMessageTimestamp": SERVER_TIMESTAMP,
                 "unreadCount": {sender_id: 0, receiver_id: 0},
             }
         )
@@ -98,13 +98,12 @@ async def handle_upload_chat(
         message = {**message, "message": inner}
 
     msg_type = _to_firestore_message_type(str(message.get("type") or "file"))
-    now = datetime.now(timezone.utc)
     stored = {
         "messageId": message_id,
         "senderId": str(message.get("senderId") or sender_id),
         "receiverId": str(message.get("receiverId") or receiver_id),
         "message": inner,
-        "timestamp": now,
+        "timestamp": SERVER_TIMESTAMP,
         "type": msg_type,
         "status": str(message.get("status") or "sent"),
     }
@@ -127,8 +126,8 @@ async def handle_upload_chat(
                 },
             ],
             "lastMessage": _message_preview(message, msg_type),
-            "lastMessageTimestamp": now,
-            "unreadCount": {receiver_id: Increment(1)},
+            "lastMessageTimestamp": SERVER_TIMESTAMP,
+            "unreadCount": {receiver_id: Increment(1), sender_id: 0},
         },
         merge=True,
     )

@@ -150,9 +150,7 @@ New-NetFirewallRule -DisplayName "Neo Server 8080" -Direction Inbound -Protocol 
 2. Connect the **NEO phone** to the modem phone with a **USB OTG** cable
 3. Grant USB permission when prompted
 4. In the modem app:
-   - **Server URL:** `http://YOUR_LAPTOP_IP:8080` (from Step A above)
-   - **Use TCP dev POC server:** **OFF**
-   - **Neo frame protocol:** **ON**
+   - **Server URL:** Defaults to `https://neo-server-python.onrender.com` (tap the edit button if you need to point to a local IP for development)
 5. Wait until **AOA** shows `connected`
 6. Tap **Start bridge**
 
