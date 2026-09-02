@@ -96,9 +96,7 @@ SUPABASE_BUCKET=neo-media
 
 On startup you should see: `storage=supabase`
 
-**Important:** Use the **Secret** key (`sb_secret_...`) on the server — **not** the Publishable key (`sb_publishable_...`).
-
-If you see `Invalid API key`, run `pip install -r requirements.txt` again (needs `supabase>=2.16.0` for the new key format).
+**Important:** Use the legacy **service_role** secret key (starts with `eyJhbGciOi...`) on the server — **not** the new opaque key (`sb_secret_...`). Supabase Storage requires a JWT token to authenticate uploads.
 
 ---
 
